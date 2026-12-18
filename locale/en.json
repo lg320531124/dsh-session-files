@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session files",
+    "description": "Adds a Files row to the Environment section of the current session: lists files this session explicitly delivered with present and still exist, and opens them directly in the native sidebar preview. No model calls; metadata comes only from local session events."
+  }
+}

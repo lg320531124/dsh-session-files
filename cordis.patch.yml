@@ -1,0 +1,4 @@
+# dsh-session-files: environment-row bundle
+- insert:
+    - id: session-files
+      name: 'dsh-session-files'
