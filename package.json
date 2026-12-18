@@ -1,8 +1,8 @@
 {
   "name": "dsh-session-files",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Adds a Files row to the Session panel Environment section that lists files explicitly delivered with present in this session and opens them directly in the native sidebar preview.",
+  "description": "Adds a global Files row to the Session panel Environment section: lists existing files explicitly delivered with present across all sessions, grouped by session, and opens them directly in the native sidebar preview.",
   "main": "./index.js",
   "license": "MIT",
   "scripts": {
@@ -56,6 +56,7 @@
     "deliverables",
     "files",
     "sidebar",
-    "native-preview"
+    "native-preview",
+    "global"
   ]
 }
