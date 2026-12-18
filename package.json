@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-files",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Adds a Files row to the Session panel Environment section that lists files explicitly delivered with present in this session and opens them directly in the native sidebar preview.",
   "main": "./index.js",

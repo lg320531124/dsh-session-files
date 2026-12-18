@@ -44,7 +44,7 @@ test('deliverable store dedupes by path, keeps the newest description, and bound
   assert.deepEqual(store.list('s1'), [])
 })
 
-test('existingDeliverables filters missing/outside files, follows symlinked roots, and returns canonical open paths', async () => {
+test('existingDeliverables includes explicitly presented outside files, filters missing ones, and returns canonical paths', async () => {
   const real = await mkdtemp(join(tmpdir(), 'session-files-real-'))
   const linkParent = await mkdtemp(join(tmpdir(), 'session-files-link-'))
   const linked = join(linkParent, 'workspace')
@@ -64,11 +64,16 @@ test('existingDeliverables filters missing/outside files, follows symlinked root
       for (const e of events) store.note('s1', e, linked)
       const { docs, total } = await existingDeliverables(store.list('s1'), linked)
       const canonical = await realpath(real)
-      assert.equal(total, 2)
-      assert.deepEqual(docs.map((x) => x.rel), ['docs/note.md', 'report.html'])
+      const canonicalOutside = await realpath(outside)
+      assert.equal(total, 3, '缺失去除，但显式 present 的工作区外文件要保留')
+      const outsideDoc = docs.find((x) => x.path === join(canonicalOutside, 'secret.txt'))
+      assert.ok(outsideDoc, 'Obsidian 风格的外部交付文件不能因不在工作区被过滤')
+      assert.equal(outsideDoc.rel, join(canonicalOutside, 'secret.txt'))
+      assert.equal(outsideDoc.name, 'secret.txt')
+      assert.ok(docs.some((x) => x.rel === 'docs/note.md'))
       assert.equal(docs.find((x) => x.rel === 'report.html').description, 'Report v2')
       assert.equal(docs.find((x) => x.rel === 'report.html').path, join(canonical, 'report.html'))
-      assert.ok(docs.every((x) => x.path.startsWith(canonical)))
+      assert.ok(docs.some((x) => x.rel === 'report.html'))
     } finally { await rm(outside, { recursive: true, force: true }) }
   } finally {
     await rm(real, { recursive: true, force: true })

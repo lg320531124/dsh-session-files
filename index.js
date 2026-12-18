@@ -114,21 +114,24 @@ export function sessionRoot(session) {
 }
 
 /**
- * Current stat facts for existing delivered files. A canonical path inside the
- * Session workspace is the identity, so symlinked roots and duplicate offers
- * collapse to one newest row. Missing files and outside paths are omitted.
+ * Current stat facts for existing delivered files. A canonical path is the
+ * identity, so symlinked roots and duplicate offers collapse to one newest
+ * row. Files explicitly delivered by present may live outside the Session
+ * workspace (for example an Obsidian vault); those are included too. Missing
+ * or unreadable files and directories are omitted.
  */
 export async function existingDeliverables(records, root) {
   let canonicalRoot = root
-  try { canonicalRoot = await realpath(root) } catch { /* root checks below still reject outside paths */ }
+  try { canonicalRoot = await realpath(root) } catch { /* compare with the recorded root */ }
   const byPath = new Map()
   for (const record of records) {
     try {
       const st = await stat(record.abs)
       if (!st.isFile()) continue
       const canonical = await realpath(record.abs)
-      const rel = relative(canonicalRoot, canonical)
-      if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) continue
+      const diff = relative(canonicalRoot, canonical)
+      const inside = diff !== '' && diff !== '..' && !diff.startsWith('..' + sep) && !isAbsolute(diff)
+      const rel = inside ? diff : canonical
       const current = byPath.get(canonical)
       if (current && !newer(record, current.record)) continue
       byPath.set(canonical, { record, rel, st })
