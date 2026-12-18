@@ -21,3 +21,7 @@ npm test
 node --check index.js
 node --check client.js
 ```
+
+## 本次卸载迁移
+
+插件启动时顺带清理旧 Knit 留在当前浏览器里的本地偏好键 `dsh-knit:*`（排序、类型、收藏等）；仅删除这个前缀，不触碰 DSH 或其他插件的 localStorage。Knit 的 Host 持久化索引（`~/.dsh/storages/knit_index`）和 profile 安装记录已单独清除。
