@@ -3,18 +3,23 @@
  *
  * A small, read-only companion for the Session panel: list the files this
  * Session explicitly delivered with the built-in present tool. The source of
- * truth is the Session's own deliverables/presented events. No directory is
- * scanned, no file content is read, and no files are written.
+ * truth is the Session's own deliverables/presented events. If a recorded path
+ * no longer exists, a bounded same-filename lookup under its original folder
+ * follows files relocated by vault/folder reorganization. No file content is
+ * read and no files are written.
  */
-import { realpath, stat } from 'node:fs/promises'
+import { opendir, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 export const NAME = 'dsh-session-files'
 export const ROUTE_PREFIX = '/session-files'
-export const MAX_SESSIONS = 24
+export const MAX_SESSIONS = 256
 export const MAX_FILES_PER_SESSION = 200
 export const MAX_DESCRIPTION_CHARS = 500
+export const RELOCATION_MAX_DEPTH = 6
+export const RELOCATION_MAX_DIRS = 400
+export const RELOCATION_CACHE_MS = 60000
 
 function descriptionOf(file) {
   const raw = file.description != null ? file.description : file.desc
@@ -102,7 +107,7 @@ export function createDeliverableStore(options = {}) {
   }
 }
 
-/** The Session's workspace root. Deliverables outside it are never exposed. */
+/** The Session's workspace root, used to resolve relative paths and display relative locations. */
 export function sessionRoot(session) {
   let root = ''
   try {
@@ -113,28 +118,118 @@ export function sessionRoot(session) {
   return resolve(root)
 }
 
+async function searchByBasename(startDir, targetName, options = {}) {
+  const maxDepth = Number.isFinite(options.maxDepth) ? options.maxDepth : RELOCATION_MAX_DEPTH
+  const maxDirs = Number.isFinite(options.maxDirs) ? options.maxDirs : RELOCATION_MAX_DIRS
+  const queue = [{ dir: startDir, depth: 0 }]
+  const matches = []
+  let visited = 0
+  while (queue.length > 0 && visited < maxDirs) {
+    const { dir, depth } = queue.shift()
+    visited += 1
+    let handle
+    try { handle = await opendir(dir) } catch { continue }
+    try {
+      for await (const entry of handle) {
+        const full = join(dir, entry.name)
+        if (entry.name === targetName && entry.isFile()) matches.push({ path: full, depth })
+        else if (entry.isDirectory() && depth < maxDepth && !entry.name.startsWith('.') && entry.name !== 'node_modules') {
+          queue.push({ dir: full, depth: depth + 1 })
+        }
+      }
+    } catch { /* unreadable child: skip */ }
+  }
+  if (matches.length === 0) return null
+  if (matches.length === 1) return matches[0].path
+  // Prefer the closest match to the originally recorded folder; for equal depth,
+  // prefer the most recently modified candidate, then a stable lexical order.
+  const ranked = []
+  for (const match of matches) {
+    try {
+      const info = await stat(match.path)
+      if (info.isFile()) ranked.push({ ...match, mtimeMs: Number.isFinite(info.mtimeMs) ? info.mtimeMs : 0 })
+    } catch { /* raced away */ }
+  }
+  ranked.sort((a, b) => (a.depth - b.depth) || (b.mtimeMs - a.mtimeMs) || a.path.localeCompare(b.path))
+  return ranked.length > 0 ? ranked[0].path : null
+}
+
+/**
+ * Resolve an explicitly presented file that was later relocated. Only the
+ * exact basename is matched, starting inside the originally recorded folder
+ * (or, when that folder itself vanished, its nearest existing ancestor). The
+ * lookup is bounded in depth and directory count, ignores hidden directories,
+ * and never reads file contents. Returns null when no unambiguous-enough match
+ * is found.
+ */
+export async function findRelocatedFile(originalAbs, options = {}) {
+  const targetName = basename(originalAbs)
+  if (!targetName) return null
+  let start = dirname(originalAbs)
+  for (let climbs = 0; climbs <= 3; climbs += 1) {
+    try {
+      if ((await stat(start)).isDirectory()) break
+    } catch { /* climb toward an existing ancestor */ }
+    const parent = dirname(start)
+    if (parent === start) return null
+    start = parent
+  }
+  try { if (!(await stat(start)).isDirectory()) return null } catch { return null }
+  return searchByBasename(start, targetName, options)
+}
+
+async function resolveDeliveredFile(record, relocationCache) {
+  const now = Date.now()
+  const cached = relocationCache instanceof Map ? relocationCache.get(record.abs) : null
+  if (cached && cached.expiresAt > now) {
+    if (!cached.path) return null
+    try {
+      const st = await stat(cached.path)
+      if (st.isFile()) return { abs: cached.path, st }
+    } catch { /* cached target moved again: search below */ }
+  }
+  let st = null
+  try { st = await stat(record.abs) } catch { /* may have been relocated */ }
+  if (st && st.isFile()) return { abs: record.abs, st }
+  if (st) return null
+  const relocated = await findRelocatedFile(record.abs)
+  if (relocated) {
+    try {
+      const movedStat = await stat(relocated)
+      if (movedStat.isFile()) {
+        if (relocationCache instanceof Map) relocationCache.set(record.abs, { path: relocated, expiresAt: now + RELOCATION_CACHE_MS })
+        return { abs: relocated, st: movedStat }
+      }
+    } catch { /* candidate vanished */ }
+  }
+  if (relocationCache instanceof Map) relocationCache.set(record.abs, { path: null, expiresAt: now + RELOCATION_CACHE_MS })
+  return null
+}
+
 /**
  * Current stat facts for existing delivered files. A canonical path is the
  * identity, so symlinked roots and duplicate offers collapse to one newest
  * row. Files explicitly delivered by present may live outside the Session
- * workspace (for example an Obsidian vault); those are included too. Missing
- * or unreadable files and directories are omitted.
+ * workspace (for example an Obsidian vault); those are included too. A stale
+ * path whose file was moved inside its original folder tree is followed by
+ * exact basename. Missing, unreadable, or unresolved files and directories
+ * are omitted.
  */
-export async function existingDeliverables(records, root) {
+export async function existingDeliverables(records, root, relocationCache = null) {
   let canonicalRoot = root
   try { canonicalRoot = await realpath(root) } catch { /* compare with the recorded root */ }
   const byPath = new Map()
   for (const record of records) {
     try {
-      const st = await stat(record.abs)
-      if (!st.isFile()) continue
-      const canonical = await realpath(record.abs)
+      const resolved = await resolveDeliveredFile(record, relocationCache)
+      if (!resolved) continue
+      const canonical = await realpath(resolved.abs)
       const diff = relative(canonicalRoot, canonical)
       const inside = diff !== '' && diff !== '..' && !diff.startsWith('..' + sep) && !isAbsolute(diff)
       const rel = inside ? diff : canonical
       const current = byPath.get(canonical)
       if (current && !newer(record, current.record)) continue
-      byPath.set(canonical, { record, rel, st })
+      byPath.set(canonical, { record, rel, st: resolved.st })
     } catch { /* vanished or unreadable: omit */ }
   }
   const docs = [...byPath.entries()].map(([path, { record, rel, st }]) => ({
@@ -185,6 +280,7 @@ export function apply(ctx) {
   }, { global: true })
 
   ctx.inject(['webServer', 'sessions'], (webCtx) => {
+    const relocationCache = new Map()
     const ensureBackfill = (session, sessionId) => {
       if (backfilled.has(sessionId)) return
       if (!session || typeof session.snapshotEvents !== 'function') return
@@ -223,7 +319,7 @@ export function apply(ctx) {
           return
         }
         ensureBackfill(session, sessionId)
-        const { docs, total } = await existingDeliverables(store.list(sessionId), sessionRoot(session))
+        const { docs, total } = await existingDeliverables(store.list(sessionId), sessionRoot(session), relocationCache)
         sendJson(res, 200, { ok: true, scope: 'session', sessionId, docs, total })
       } catch {
         sendJson(res, 500, { ok: false, code: 'internal-error', docs: [] })

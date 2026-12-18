@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, symlink, writeFile, rm, realpath } from 'node:fs/promises'
+import { mkdtemp, mkdir, symlink, writeFile, rm, realpath, rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { apply, deliverablesFromEvent, createDeliverableStore, existingDeliverables } from '../index.js'
@@ -79,6 +79,34 @@ test('existingDeliverables includes explicitly presented outside files, filters 
     await rm(real, { recursive: true, force: true })
     await rm(linkParent, { recursive: true, force: true })
   }
+})
+
+test('existingDeliverables follows an explicitly presented file relocated under its original folder tree', async () => {
+  const base = await mkdtemp(join(tmpdir(), 'session-files-moved-'))
+  try {
+    const oldDir = join(base, '旧目录')
+    const newDir = join(base, '公考')
+    await mkdir(oldDir, { recursive: true })
+    const oldPath = join(oldDir, '翻译推理讲义_20261209.md')
+    await writeFile(oldPath, '# moved notes')
+    const store = createDeliverableStore()
+    store.note('s1', presented([{ path: oldPath, desc: 'Moved Obsidian notes' }], { time: 100, seq: 1 }), join(base, 'workspace'))
+    await mkdir(newDir, { recursive: true })
+    const newPath = join(newDir, '翻译推理讲义_20261209.md')
+    await rename(oldPath, newPath)
+    await rm(oldDir, { recursive: true, force: true })
+    // The old folder vanished too: lookup climbs to the nearest existing
+    // ancestor (base), finds the same basename in the new sibling folder, and reports its new path.
+    const cache = new Map()
+    const first = await existingDeliverables(store.list('s1'), join(base, 'workspace'), cache)
+    assert.equal(first.total, 1)
+    assert.equal(first.docs[0].path, await realpath(newPath))
+    assert.equal(first.docs[0].description, 'Moved Obsidian notes')
+    assert.equal(first.docs[0].name, '翻译推理讲义_20261209.md')
+    const second = await existingDeliverables(store.list('s1'), join(base, 'workspace'), cache)
+    assert.equal(second.total, 1)
+    assert.equal(second.docs[0].path, first.docs[0].path)
+  } finally { await rm(base, { recursive: true, force: true }) }
 })
 
 function fakeResponse() {
