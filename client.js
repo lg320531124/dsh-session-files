@@ -8,25 +8,6 @@ window.__ModuleLoader__.load({
     const LIST_API = '/session-files/api/list'
     const POLL_MS = 5000
     const MAX_EXT_LABEL = 5
-    const LEGACY_KNIT_PREF_PREFIX = 'dsh-knit:'
-
-    // One-time housekeeping for this local migration: Knit was uninstalled
-    // after this standalone plugin replaced its Local prototype. Remove only
-    // that plugin's own browser-local preference keys (all use this prefix).
-    function clearLegacyKnitPrefs() {
-      try {
-        if (typeof window === 'undefined' || !window.localStorage) return 0
-        const keys = []
-        for (let i = 0; i < window.localStorage.length; i += 1) {
-          const key = window.localStorage.key(i)
-          if (key && key.startsWith(LEGACY_KNIT_PREF_PREFIX)) keys.push(key)
-        }
-        for (const key of keys) window.localStorage.removeItem(key)
-        return keys.length
-      } catch {
-        return 0
-      }
-    }
     const CSS = "\n.sfiles-entry{min-width:0}\n.sfiles-count{display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:16px;color:var(--dsw-alias-label-tertiary);font-size:13px;font-variant-numeric:tabular-nums;line-height:20px}\n.sfiles-chevron{display:inline-flex;flex:none;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-label-tertiary);opacity:.7;transition:transform .16s ease;transform:rotate(0deg)}\n.sfiles-chevron.open{transform:rotate(90deg)}\n.sfiles-list{margin:3px 0 2px;padding:4px 0 0;border-top:0.5px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;gap:1px}\n.sfiles-file{min-width:0}\n.sfiles-file [data-row-part='lines']{text-align:start}\n.sfiles-filename{font-weight:500}\n.sfiles-ext{display:inline-flex;flex:none;align-items:center;height:17px;padding:0 4px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:4px;color:var(--dsw-alias-label-tertiary);font-size:10px;font-weight:500;letter-spacing:.02em;line-height:1}\n.sfiles-state{padding:6px 8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:17px;white-space:normal}\n.sfiles-error{color:var(--dsw-alias-label-secondary)}\n.sfiles-hint{display:block;margin-top:2px}\n.sfiles-retry{margin:0;padding:2px 4px;border:0;border-radius:var(--dsw-radius-xs);background:transparent;color:var(--dsw-alias-state-business-primary);font:inherit;text-decoration:underline;cursor:pointer}\n.sfiles-retry:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}\n.sfiles-action-error{padding:4px 8px 0}\n"
 
     const ZH = {
@@ -259,7 +240,6 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
-      clearLegacyKnitPrefs()
       ctx.effect(installStyle, 'dsh-session-files: styles')
       ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-session-files: dictionaries')
 

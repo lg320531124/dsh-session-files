@@ -1,9 +1,8 @@
 {
   "name": "dsh-session-files",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "Adds a Files row to the Session panel Environment section: lists files this session delivered with present and opens them in the native sidebar preview.",
+  "description": "Adds a Files row to the Session panel Environment section that lists files explicitly delivered with present in this session and opens them directly in the native sidebar preview.",
   "main": "./index.js",
   "license": "MIT",
   "scripts": {
@@ -39,5 +38,24 @@
   },
   "engines": {
     "node": ">=22.19"
-  }
+  },
+  "author": "lg320531124",
+  "homepage": "https://github.com/lg320531124/dsh-session-files#readme",
+  "bugs": {
+    "url": "https://github.com/lg320531124/dsh-session-files/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lg320531124/dsh-session-files.git"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "session",
+    "deliverables",
+    "files",
+    "sidebar",
+    "native-preview"
+  ]
 }
