@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-files",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "type": "module",
   "description": "Adds a per-session Files row to the Session panel Environment section: lists existing files explicitly delivered with present in this session, opens a horizontally scrollable window that can be resized by dragging its left edge, follows relocated files, and opens documents in the native sidebar preview.",
   "main": "./index.js",

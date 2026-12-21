@@ -156,7 +156,7 @@ window.__ModuleLoader__.load({
       const [actionError, setActionError] = React.useState('')
       const triggerRef = React.useRef(null)
       const widthRef = React.useRef(width)
-      const dragRef = React.useRef(null)
+      const dragCleanupRef = React.useRef(null)
       const listId = 'dsh-session-files-list-' + String(sessionId).replace(/[^a-zA-Z0-9_-]/g, '-')
 
       React.useEffect(() => {
@@ -164,6 +164,10 @@ window.__ModuleLoader__.load({
         setActionError('')
         setState({ status: 'loading', docs: [], total: 0, sig: '' })
       }, [sessionId])
+
+      React.useEffect(() => () => {
+        if (dragCleanupRef.current) dragCleanupRef.current()
+      }, [])
 
       React.useEffect(() => {
         let alive = true
@@ -264,24 +268,40 @@ window.__ModuleLoader__.load({
       const beginResize = (event) => {
         if (event.button !== undefined && event.button !== 0) return
         event.preventDefault()
-        dragRef.current = { startX: event.clientX, startWidth: widthRef.current, pointerId: event.pointerId }
-        try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* optional */ }
-      }
-
-      const moveResize = (event) => {
-        const drag = dragRef.current
-        if (!drag) return
-        const next = clampWidth(drag.startWidth + (drag.startX - event.clientX))
-        if (next === widthRef.current) return
-        widthRef.current = next
-        setWidth(next)
-      }
-
-      const endResize = (event) => {
-        if (!dragRef.current) return
-        dragRef.current = null
-        try { event.currentTarget.releasePointerCapture(event.pointerId) } catch { /* optional */ }
-        writeWidthPref(widthRef.current)
+        event.stopPropagation()
+        const handle = event.currentTarget
+        const pointerId = event.pointerId
+        const startX = event.clientX
+        const startWidth = widthRef.current
+        let latest = startWidth
+        let stopped = false
+        const onMove = (moveEvent) => {
+          if (pointerId !== undefined && moveEvent.pointerId !== undefined && moveEvent.pointerId !== pointerId) return
+          const next = clampWidth(startWidth + (startX - moveEvent.clientX))
+          if (next === latest) return
+          latest = next
+          widthRef.current = next
+          setWidth(next)
+        }
+        const stop = () => {
+          if (stopped) return
+          stopped = true
+          if (typeof window !== 'undefined') {
+            window.removeEventListener('pointermove', onMove)
+            window.removeEventListener('pointerup', stop)
+            window.removeEventListener('pointercancel', stop)
+          }
+          try { handle.releasePointerCapture(pointerId) } catch { /* optional */ }
+          dragCleanupRef.current = null
+          writeWidthPref(latest)
+        }
+        dragCleanupRef.current = stop
+        if (typeof window !== 'undefined') {
+          window.addEventListener('pointermove', onMove)
+          window.addEventListener('pointerup', stop)
+          window.addEventListener('pointercancel', stop)
+        }
+        try { handle.setPointerCapture(pointerId) } catch { /* window listeners still track */ }
       }
 
       const onResizeKey = (event) => {
@@ -386,9 +406,6 @@ window.__ModuleLoader__.load({
             tabIndex: 0,
             title: t('window.resizeTitle'),
             onPointerDown: beginResize,
-            onPointerMove: moveResize,
-            onPointerUp: endResize,
-            onPointerCancel: endResize,
             onDoubleClick: () => commitWidth(DEFAULT_WIDTH),
             onKeyDown: onResizeKey,
           }))

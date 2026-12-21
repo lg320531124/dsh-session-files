@@ -9,7 +9,7 @@
 - 只列当前 `sessionId` 通过内置 `present` 明确交付的文件，不猜工具参数、不扫描无关目录、不混入其他会话。
 - 折叠时显示本会话的文件数量。点击后打开本会话的 **浮动文件窗口**：文件名、交付说明和扩展名保持单行，内容可 **左右滑动** 查看完整长名字与说明，鼠标悬停也显示完整说明和路径。
 - **拖拽拉伸窗口**：窗口左边缘有竖向拖拽把手，左右拖动即可从 280px 拉伸到最多 1000px（且不超过视口宽度减 24px）。双击左边缘恢复默认 360px；聚焦把手后可用左右方向键每次调 24px，Home 恢复默认，End 拉到最大宽度。
-- 窗口宽度记在浏览器本地 `dsh-session-files:width`；再次打开继续使用。窗口跟随视口缩小；点击当前会话的「文件」行、窗口右上角关闭按钮或按 Esc 可收起窗口。文件打开后窗口自动收起，焦点返回环境行。
+- 窗口宽度记在浏览器本地 `dsh-session-files:width`；再次打开继续使用。拖动时使用窗口级指针跟踪，即使鼠标移出把手或左边缘也不会中断。窗口跟随视口缩小；点击当前会话的「文件」行、窗口右上角关闭按钮或按 Esc 可收起窗口。文件打开后窗口自动收起，焦点返回环境行。
 - **跟踪搬家后的文件**：明确交付的工作区外文件也会列出（例如 Obsidian 库里的文档）。如果记录时的旧路径已不存在，会在原记录目录（若该目录也已不存在，则从其最近的仍存在上级目录开始）做有界、同名查找，找到后改用新路径展示与打开。这修复了 Obsidian 目录整理后旧 `present` 路径失效、会话显示 0 的问题。
 - 单击文件（或键盘 Enter）调用官方 `sidebarRight.openResource`，直接在右侧原生预览打开：HTML 直接渲染，Markdown、Word、PDF、图片等交给 DSH 已有的预览器。
 - 首次打开从本会话的历史 `deliverables/presented` 事件回填，之后随实时事件更新，每 5 秒刷新文件存在状态与数量。
@@ -20,7 +20,7 @@
 GitHub Release 提供预构建 `.tgz`；没有构建步骤、运行时依赖或配置项，也不需要 npm：
 
 ```sh
-dsh plugin --profile web add https://github.com/lg320531124/dsh-session-files/releases/download/v0.2.3/dsh-session-files-0.2.3.tgz
+dsh plugin --profile web add https://github.com/lg320531124/dsh-session-files/releases/download/v0.2.4/dsh-session-files-0.2.4.tgz
 ```
 
 也可以直接从源码安装：
@@ -66,7 +66,7 @@ Adds a **Files** row to the Session panel's **Environment** section. **Each Sess
 Install the prebuilt tarball from the GitHub Release:
 
 ```sh
-dsh plugin --profile web add https://github.com/lg320531124/dsh-session-files/releases/download/v0.2.3/dsh-session-files-0.2.3.tgz
+dsh plugin --profile web add https://github.com/lg320531124/dsh-session-files/releases/download/v0.2.4/dsh-session-files-0.2.4.tgz
 ```
 
 Tested with DSH `0.3.0-rc.2` on the `web` profile. MIT License.
