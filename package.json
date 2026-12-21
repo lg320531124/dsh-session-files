@@ -1,8 +1,8 @@
 {
   "name": "dsh-session-files",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "module",
-  "description": "Adds a per-session Files row to the Session panel Environment section: lists existing files explicitly delivered with present in this session, follows relocated files within their original folder tree, and opens them directly in the native sidebar preview.",
+  "description": "Adds a per-session Files row to the Session panel Environment section: lists existing files explicitly delivered with present in this session, follows relocated files within their original folder tree, wraps long names, adjusts list text size, and opens files directly in the native sidebar preview.",
   "main": "./index.js",
   "license": "MIT",
   "scripts": {

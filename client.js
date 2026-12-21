@@ -8,7 +8,22 @@ window.__ModuleLoader__.load({
     const LIST_API = '/session-files/api/list'
     const POLL_MS = 5000
     const MAX_EXT_LABEL = 5
-    const CSS = "\n.sfiles-entry{min-width:0}\n.sfiles-count{display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:16px;color:var(--dsw-alias-label-tertiary);font-size:13px;font-variant-numeric:tabular-nums;line-height:20px}\n.sfiles-chevron{display:inline-flex;flex:none;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-label-tertiary);opacity:.7;transition:transform .16s ease;transform:rotate(0deg)}\n.sfiles-chevron.open{transform:rotate(90deg)}\n.sfiles-list{margin:3px 0 2px;padding:4px 0 0;border-top:0.5px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;gap:1px}\n.sfiles-file{min-width:0}\n.sfiles-file [data-row-part='lines']{text-align:start}\n.sfiles-filename{font-weight:500}\n.sfiles-ext{display:inline-flex;flex:none;align-items:center;height:17px;padding:0 4px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:4px;color:var(--dsw-alias-label-tertiary);font-size:10px;font-weight:500;letter-spacing:.02em;line-height:1}\n.sfiles-state{padding:6px 8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:17px;white-space:normal}\n.sfiles-error{color:var(--dsw-alias-label-secondary)}\n.sfiles-hint{display:block;margin-top:2px}\n.sfiles-retry{margin:0;padding:2px 4px;border:0;border-radius:var(--dsw-radius-xs);background:transparent;color:var(--dsw-alias-state-business-primary);font:inherit;text-decoration:underline;cursor:pointer}\n.sfiles-retry:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}\n.sfiles-action-error{padding:4px 8px 0}\n"
+    const ZOOM_KEY = 'dsh-session-files:zoom'
+    const ZOOM_STEPS = [85, 100, 115, 130]
+
+    function readZoomPref() {
+      try {
+        const value = Number(window.localStorage.getItem(ZOOM_KEY))
+        return ZOOM_STEPS.includes(value) ? value : 100
+      } catch {
+        return 100
+      }
+    }
+
+    function writeZoomPref(value) {
+      try { window.localStorage.setItem(ZOOM_KEY, String(value)) } catch { /* private mode */ }
+    }
+    const CSS = "\n.sfiles-entry{min-width:0}\n.sfiles-count{display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:16px;color:var(--dsw-alias-label-tertiary);font-size:13px;font-variant-numeric:tabular-nums;line-height:20px}\n.sfiles-chevron{display:inline-flex;flex:none;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-label-tertiary);opacity:.7;transition:transform .16s ease;transform:rotate(0deg)}\n.sfiles-chevron.open{transform:rotate(90deg)}\n.sfiles-list{margin:3px 0 2px;padding:4px 0 0;border-top:0.5px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;gap:1px}\n.sfiles-file{min-width:0}\n.sfiles-file [data-row-part='lines']{text-align:start}\n.sfiles-filename{font-weight:500}\n.sfiles-ext{display:inline-flex;flex:none;align-items:center;height:17px;padding:0 4px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:4px;color:var(--dsw-alias-label-tertiary);font-size:10px;font-weight:500;letter-spacing:.02em;line-height:1}\n.sfiles-state{padding:6px 8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:17px;white-space:normal}\n.sfiles-error{color:var(--dsw-alias-label-secondary)}\n.sfiles-hint{display:block;margin-top:2px}\n.sfiles-retry{margin:0;padding:2px 4px;border:0;border-radius:var(--dsw-radius-xs);background:transparent;color:var(--dsw-alias-state-business-primary);font:inherit;text-decoration:underline;cursor:pointer}\n.sfiles-retry:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}\n.sfiles-action-error{padding:4px 8px 0}\n\n.sfiles-list .sfiles-file{font-size:var(--sfiles-font,13px)}\n.sfiles-list .sfiles-file [data-row-part='content']{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word;line-height:1.4}\n.sfiles-list .sfiles-file [data-row-part='detail']{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word;font-size:var(--sfiles-detail-font,12px);line-height:1.4}\n.sfiles-toolbar{display:flex;align-items:center;gap:2px;padding:1px 6px 4px 8px;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:24px}\n.sfiles-zoomlabel{margin-right:auto;white-space:nowrap}\n.sfiles-zoomvalue{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}\n.sfiles-zoombtn{display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 5px;border:0;border-radius:var(--dsw-radius-xs);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:600;cursor:pointer}\n.sfiles-zoombtn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}\n.sfiles-zoombtn:active:not(:disabled){background:var(--dsw-alias-interactive-bg-active)}\n.sfiles-zoombtn:disabled{opacity:.35;cursor:default}\n.sfiles-zoombtn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}\n"
 
     const ZH = {
       'row.label': '文件',
@@ -29,6 +44,13 @@ window.__ModuleLoader__.load({
       'list.openError': '打不开这个文件，请从官方文件树重试。',
       'list.workspaceRoot': '工作区根目录',
       'file.aria': '在右侧预览中打开 {name}',
+      'zoom.group': '文件清单字号',
+      'zoom.label': '字号',
+      'zoom.out': '缩小文件清单字号',
+      'zoom.outTitle': '缩小清单中的文件名与说明',
+      'zoom.in': '放大文件清单字号',
+      'zoom.inTitle': '放大清单中的文件名与说明',
+      'zoom.value': '清单字号 {n}%',
     }
     const EN = {
       'row.label': 'Files',
@@ -49,6 +71,13 @@ window.__ModuleLoader__.load({
       'list.openError': 'Could not open that file. Try the official Files tree.',
       'list.workspaceRoot': 'Workspace root',
       'file.aria': 'Open {name} in the right sidebar preview',
+      'zoom.group': 'File list text size',
+      'zoom.label': 'Text',
+      'zoom.out': 'Decrease file list text size',
+      'zoom.outTitle': 'Make filenames and notes in the list smaller',
+      'zoom.in': 'Increase file list text size',
+      'zoom.inTitle': 'Make filenames and notes in the list larger',
+      'zoom.value': 'List text size {n}%',
     }
 
     function FileGlyph() {
@@ -100,6 +129,7 @@ window.__ModuleLoader__.load({
 
     function SessionFilesRow({ sessionId, t, presentation, dismissOverlay, openResource }) {
       const [open, setOpen] = React.useState(false)
+      const [zoom, setZoom] = React.useState(readZoomPref)
       const [tick, setTick] = React.useState(0)
       const [state, setState] = React.useState({ status: 'loading', docs: [], total: 0, sig: '' })
       const [actionError, setActionError] = React.useState('')
@@ -153,6 +183,14 @@ window.__ModuleLoader__.load({
         setOpen((value) => !value)
       }
 
+      const zoomIndex = Math.max(0, ZOOM_STEPS.indexOf(zoom))
+      const stepZoom = (delta) => {
+        const next = ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, Math.max(0, zoomIndex + delta))]
+        if (next === zoom) return
+        writeZoomPref(next)
+        setZoom(next)
+      }
+
       const openDocument = (doc) => {
         if (!doc || typeof doc.path !== 'string' || !doc.path) return
         try {
@@ -175,11 +213,28 @@ window.__ModuleLoader__.load({
         ? h('div', {
           id: listId,
           className: 'sfiles-list',
+          style: {
+            '--sfiles-font': (13 * zoom / 100).toFixed(2) + 'px',
+            '--sfiles-detail-font': (12 * zoom / 100).toFixed(2) + 'px',
+          },
           role: 'region',
           'aria-label': state.status === 'ready'
             ? t('list.aria', { n: state.total })
             : (state.status === 'error' ? t('list.ariaError') : t('list.ariaLoading')),
         },
+        state.status === 'ready' && state.docs.length > 0
+          ? h('div', { className: 'sfiles-toolbar', role: 'group', 'aria-label': t('zoom.group') },
+            h('span', { className: 'sfiles-zoomlabel' }, t('zoom.label')),
+            h('button', {
+              type: 'button', className: 'sfiles-zoombtn', disabled: zoomIndex <= 0,
+              'aria-label': t('zoom.out'), title: t('zoom.outTitle'), onClick: () => stepZoom(-1),
+            }, 'A−'),
+            h('span', { className: 'sfiles-zoomvalue', 'aria-live': 'polite', 'aria-label': t('zoom.value', { n: zoom }) }, zoom + '%'),
+            h('button', {
+              type: 'button', className: 'sfiles-zoombtn', disabled: zoomIndex >= ZOOM_STEPS.length - 1,
+              'aria-label': t('zoom.in'), title: t('zoom.inTitle'), onClick: () => stepZoom(1),
+            }, 'A+'))
+          : null,
         state.status === 'loading'
           ? h('div', { className: 'sfiles-state', role: 'status' }, t('list.loading'))
           : state.status === 'error'
@@ -204,7 +259,7 @@ window.__ModuleLoader__.load({
                   h('button', {
                     type: 'button',
                     'data-row-part': 'body',
-                    title: doc.path || doc.name,
+                    title: (doc.description ? doc.description + ' · ' : '') + (doc.path || doc.name || ''),
                     'aria-label': t('file.aria', { name: doc.name || doc.rel || '' }),
                     'aria-describedby': detailId,
                     onClick: () => openDocument(doc),
